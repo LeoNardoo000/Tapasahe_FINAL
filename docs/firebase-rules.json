@@ -1,0 +1,195 @@
+{
+  "rules": {
+
+    "Users": {
+      ".read": "auth != null",
+      "$uid": {
+        ".write": "auth != null",
+        ".validate": "newData.hasChildren(['UserID','Name','Role'])",
+        "UserID":           { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 80" },
+        "Name":             { ".validate": "newData.isString() && newData.val().length <= 80" },
+        "Role":             { ".validate": "newData.val() == 'CLIENT' || newData.val() == 'OPERATOR' || newData.val() == 'LOADER' || newData.val() == 'ADMIN'" },
+        "Balance":          { ".validate": "newData.isNumber() && newData.val() <= 10000000" },
+        "PassengerType":    { ".validate": "newData.val() == 'REGULAR' || newData.val() == 'STUDENT' || newData.val() == 'PWD' || newData.val() == 'SENIOR'" },
+        "AccountStatus":    { ".validate": "newData.val() == 'ACTIVE' || newData.val() == 'PENDING' || newData.val() == 'REJECTED'" },
+        "Username":         { ".validate": "newData.isString() && newData.val().length <= 32" },
+        "ContactInfo":      { ".validate": "newData.isString() && newData.val().length <= 254" },
+        "Password":         { ".validate": "newData.isString() && newData.val().length <= 300" },
+        "RegistrationDate": { ".validate": "newData.isNumber()" }
+      }
+    },
+
+    "Cards": {
+      ".read": "auth != null",
+      "$cardId": {
+        ".write": "auth != null",
+        ".validate": "newData.hasChildren(['CardID','UserID'])",
+        "CardID": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 80" },
+        "UserID": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 80" },
+        "Status": { ".validate": "newData.val() == 'ACTIVE' || newData.val() == 'DISABLED' || newData.val() == 'BLOCKED'" }
+      }
+    },
+
+    "Transactions": {
+      ".read": "auth != null",
+      ".indexOn": ["UserID"],
+      "$txId": {
+        ".write": "auth != null && !data.exists()",
+        ".validate": "newData.hasChildren(['TransactionID','UserID','Amount','Timestamp'])",
+        "TransactionID": { ".validate": "newData.isNumber()" },
+        "UserID":        { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 80" },
+        "DriverID":      { ".validate": "newData.isString() && newData.val().length <= 80" },
+        "Amount":        { ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() <= 10000000" },
+        "Method":        { ".validate": "newData.isString() && newData.val().length <= 40" },
+        "Timestamp":     { ".validate": "newData.isNumber()" },
+        "Status":        { ".validate": "newData.isString() && newData.val().length <= 20" },
+        "SyncFlag":      { ".validate": "newData.isBoolean()" },
+        "$other":        { ".validate": false }
+      }
+    },
+
+    "TopUpRequests": {
+      ".read": "auth != null",
+      ".indexOn": ["UserID"],
+      "$id": {
+        ".write": "auth != null && ((!data.exists() && newData.child('Status').val() == 'PENDING') || (data.exists() && newData.exists() && data.child('Status').val() == 'PENDING' && (newData.child('Status').val() == 'APPROVED' || newData.child('Status').val() == 'REJECTED')) || (!data.exists() && !newData.exists()))",
+        ".validate": "newData.hasChildren(['UserID','Amount','Status','CreatedAt'])",
+        "UserID":       { ".validate": "newData.isString() && newData.val().length > 0 && (!data.exists() || newData.val() == data.val())" },
+        "UserName":     { ".validate": "newData.isString() && newData.val().length <= 80" },
+        "Amount":       { ".validate": "newData.isNumber() && newData.val() >= 20 && newData.val() <= 5000 && (!data.exists() || newData.val() == data.val())" },
+        "SenderNumber": { ".validate": "newData.isString() && newData.val().matches(/^09[0-9]{9}$/) && (!data.exists() || newData.val() == data.val())" },
+        "Status":       { ".validate": "newData.val() == 'PENDING' || newData.val() == 'APPROVED' || newData.val() == 'REJECTED'" },
+        "CreatedAt":    { ".validate": "newData.isNumber() && (!data.exists() || newData.val() == data.val())" },
+        "ReviewedBy":   { ".validate": "newData.isString() && newData.val().length <= 80" },
+        "ReviewedAt":   { ".validate": "newData.isNumber()" },
+        "$other":       { ".validate": false }
+      }
+    },
+
+    "Payouts": {
+      ".read": "auth != null",
+      ".indexOn": ["OperatorID", "Status"],
+      "$id": {
+        ".write": "auth != null && ((!data.exists() && newData.child('Status').val() == 'PENDING') || (data.exists() && newData.exists() && ((data.child('Status').val() == 'PENDING' && (newData.child('Status').val() == 'APPROVED' || newData.child('Status').val() == 'REJECTED')) || (data.child('Status').val() == 'APPROVED' && (newData.child('Status').val() == 'PAID' || newData.child('Status').val() == 'REJECTED')) || (data.child('Status').val() == 'PAID' && newData.child('Status').val() == 'PAID' && data.child('Method').val() == 'BOOTH' && data.child('ReimbursedAt').val() == 0 && newData.child('ReimbursedAt').val() > 0))) || (!data.exists() && !newData.exists()))",
+        ".validate": "newData.hasChildren(['OperatorID','Amount','GcashNumber','Status','CreatedAt'])",
+        "OperatorID":   { ".validate": "newData.isString() && newData.val().length > 0 && (!data.exists() || newData.val() == data.val())" },
+        "OperatorName": { ".validate": "newData.isString() && newData.val().length <= 80" },
+        "Amount":       { ".validate": "newData.isNumber() && newData.val() >= 100 && newData.val() <= 100000 && (!data.exists() || newData.val() == data.val())" },
+        "Method":       { ".validate": "newData.val() == 'GCASH' || newData.val() == 'BOOTH'" },
+        "GcashName":    { ".validate": "newData.isString() && newData.val().length <= 40" },
+        "GcashNumber":  { ".validate": "newData.isString() && (newData.val() == '' || newData.val().matches(/^09[0-9]{9}$/)) && (!data.exists() || newData.val() == data.val())" },
+        "Status":       { ".validate": "newData.val() == 'PENDING' || newData.val() == 'APPROVED' || newData.val() == 'PAID' || newData.val() == 'REJECTED'" },
+        "CreatedAt":    { ".validate": "newData.isNumber() && (!data.exists() || newData.val() == data.val())" },
+        "ApprovedBy":   { ".validate": "newData.isString() && newData.val().length <= 80" },
+        "ApprovedAt":   { ".validate": "newData.isNumber()" },
+        "PaidBy":       { ".validate": "newData.isString() && newData.val().length <= 80" },
+        "PaidAt":       { ".validate": "newData.isNumber()" },
+        "Reference":    { ".validate": "newData.isString() && newData.val().length <= 40 && (newData.parent().child('Status').val() != 'PAID' || newData.parent().child('Method').val() == 'BOOTH' || newData.val().length >= 6)" },
+        "Note":         { ".validate": "newData.isString() && newData.val().length <= 200" },
+        "ReimbursedBy": { ".validate": "newData.isString() && newData.val().length <= 80" },
+        "ReimbursedAt": { ".validate": "newData.isNumber()" },
+        "$other":       { ".validate": false }
+      }
+    },
+
+    "DiscountRequests": {
+      ".read": "auth != null",
+      "$userId": {
+        ".write": "auth != null && (!newData.exists() || (!data.exists() && newData.child('Status').val() == 'PENDING') || (data.exists() && ((data.child('Status').val() == 'PENDING' && (newData.child('Status').val() == 'APPROVED' || newData.child('Status').val() == 'REJECTED')) || (data.child('Status').val() == 'REJECTED' && newData.child('Status').val() == 'PENDING'))))",
+        ".validate": "newData.hasChildren(['UserID','RequestedType','Status','SubmittedAt'])",
+        "UserID":        { ".validate": "newData.isString() && newData.val() == $userId" },
+        "UserName":      { ".validate": "newData.isString() && newData.val().length <= 80" },
+        "RequestedType": { ".validate": "newData.val() == 'STUDENT' || newData.val() == 'PWD' || newData.val() == 'SENIOR'" },
+        "Status":        { ".validate": "newData.val() == 'PENDING' || newData.val() == 'APPROVED' || newData.val() == 'REJECTED'" },
+        "SubmittedAt":   { ".validate": "newData.isNumber()" },
+        "ReviewedBy":    { ".validate": "newData.isString() && newData.val().length <= 80" },
+        "ReviewedAt":    { ".validate": "newData.isNumber()" },
+        "Note":          { ".validate": "newData.isString() && newData.val().length <= 200" },
+        "$other":        { ".validate": false }
+      }
+    },
+
+    "DiscountIDs": {
+      "$userId": {
+        ".read": "auth != null",
+        ".write": "auth != null",
+        ".validate": "newData.isString() && newData.val().length <= 900000"
+      }
+    },
+
+    "Withdrawals": {
+      ".read": "auth != null",
+      ".write": false
+    },
+
+    "ValidationLogs": {
+      ".read": "auth != null",
+      "$id": { ".write": "auth != null && newData.exists()" }
+    },
+
+    "IncomeReports": {
+      ".read": "auth != null",
+      "$id": { ".write": "auth != null && newData.exists()" }
+    },
+
+    "AuditLogs": {
+      ".read": "auth != null",
+      "$id": {
+        ".write": "auth != null && !data.exists()",
+        ".validate": "newData.hasChildren(['Action','Timestamp'])",
+        "Action":    { ".validate": "newData.isString() && newData.val().length <= 60" },
+        "Details":   { ".validate": "newData.isString() && newData.val().length <= 500" },
+        "Timestamp": { ".validate": "newData.isNumber()" }
+      }
+    },
+
+    "SupportThreads": {
+      ".read": "auth != null",
+      ".write": "auth != null"
+    },
+
+    "SupportMessages": {
+      ".read": "auth != null",
+      ".write": "auth != null",
+      "$clientId": {
+        "$msgId": {
+          ".validate": "newData.hasChildren(['Text','At'])",
+          "Text": { ".validate": "newData.isString() && newData.val().length <= 2000" },
+          "At":   { ".validate": "newData.isNumber()" }
+        }
+      }
+    },
+
+    "FareRequests": {
+      ".read": "auth != null",
+      "$id": {
+        ".write": "auth != null",
+        "Status":          { ".validate": "newData.val() == 'PENDING' || newData.val() == 'APPROVED' || newData.val() == 'REJECTED'" },
+        "ProposedRegular": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 500" },
+        "ProposedStudent": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 500" }
+      }
+    },
+
+    "Settings": {
+      ".read": "auth != null",
+      "FareRates": {
+        ".write": "auth != null",
+        "Regular": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 500" },
+        "Student": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 500" }
+      },
+      "FareNotice": {
+        ".write": "auth != null"
+      },
+      "LoaderGcash": {
+        ".write": "auth != null",
+        ".validate": "newData.hasChildren(['Name','Number'])",
+        "Name":      { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 40" },
+        "Number":    { ".validate": "newData.isString() && newData.val().matches(/^09[0-9]{9}$/)" },
+        "UpdatedBy": { ".validate": "newData.isString() && newData.val().length <= 80" },
+        "UpdatedAt": { ".validate": "newData.isNumber()" },
+        "$other":    { ".validate": false }
+      }
+    }
+
+  }
+}
